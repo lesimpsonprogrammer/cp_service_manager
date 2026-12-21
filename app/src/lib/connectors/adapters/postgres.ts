@@ -1,19 +1,30 @@
 import { Client } from "pg";
 import type { ConnectorAdapter } from "../types";
+import { assertSingleReadOnlyStatement, resolvePublicHost } from "./postgresGuards";
 
-function isReadOnlyQuery(query: string): boolean {
-  const normalized = query.trim().toLowerCase();
-  return normalized.startsWith("select") || normalized.startsWith("with");
+/** Runs one query inside a READ ONLY transaction, always rolled back. */
+async function runReadOnly(client: Client, sql: string) {
+  await client.query("BEGIN READ ONLY");
+  try {
+    return await client.query(sql);
+  } finally {
+    await client.query("ROLLBACK").catch(() => undefined);
+  }
 }
 
 async function withClient<T>(config: Record<string, unknown>, fn: (client: Client) => Promise<T>): Promise<T> {
+  const host = String(config.host ?? "");
+  const address = await resolvePublicHost(host);
+  const useSsl = String(config.ssl ?? "true") === "true";
   const client = new Client({
-    host: String(config.host ?? ""),
+    host: address,
     port: Number(config.port ?? 5432),
     database: String(config.database ?? ""),
     user: String(config.username ?? ""),
     password: String(config.password ?? ""),
-    ssl: String(config.ssl ?? "true") === "true" ? { rejectUnauthorized: false } : undefined,
+    // Connect to the address we validated, but keep the real host name for SNI
+    // (managed Postgres such as Neon routes on it).
+    ssl: useSsl ? { rejectUnauthorized: false, servername: host } : undefined,
     connectionTimeoutMillis: 8000,
   });
 
@@ -41,10 +52,8 @@ export const postgresAdapter: ConnectorAdapter = {
 
     try {
       if (query) {
-        if (!isReadOnlyQuery(query)) {
-          return { ok: false, message: "Only SELECT / WITH queries are allowed for data extraction." };
-        }
-        const result = await withClient(config, (client) => client.query(`${query.replace(/;\s*$/, "")} LIMIT 1`));
+        const safeQuery = assertSingleReadOnlyStatement(query);
+        const result = await withClient(config, (client) => runReadOnly(client, `${safeQuery}\nLIMIT 1`));
         return { ok: true, message: "Connected successfully.", fieldsDetected: result.fields.map((f) => f.name) };
       }
 
@@ -56,11 +65,8 @@ export const postgresAdapter: ConnectorAdapter = {
   },
 
   async extract(config) {
-    const query = String(config.query ?? "");
-    if (!isReadOnlyQuery(query)) {
-      throw new Error("Only SELECT / WITH queries are allowed for data extraction.");
-    }
-    const result = await withClient(config, (client) => client.query(query));
+    const query = assertSingleReadOnlyStatement(String(config.query ?? ""));
+    const result = await withClient(config, (client) => runReadOnly(client, query));
     return { records: result.rows, truncated: false };
   },
 

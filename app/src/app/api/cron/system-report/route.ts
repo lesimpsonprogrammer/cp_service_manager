@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { rejectUnauthorizedCron } from "@/lib/cron/auth";
 import { reportJob } from "@/lib/webhooks/emit";
 import { sendSystemReports } from "@/lib/reports/systemReport";
 
@@ -9,10 +10,8 @@ import { sendSystemReports } from "@/lib/reports/systemReport";
  * CRON_SECRET check pattern this mirrors.
  */
 export async function GET(request: Request) {
-  const authHeader = request.headers.get("authorization");
-  if (process.env.CRON_SECRET && authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const denied = rejectUnauthorizedCron(request);
+  if (denied) return denied;
 
   const result = await reportJob("system-report", () => sendSystemReports());
   return NextResponse.json(result);
