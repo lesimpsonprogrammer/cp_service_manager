@@ -18,7 +18,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script
           dangerouslySetInnerHTML={{
             __html: `try{
-  var isDark = localStorage.getItem("theme") !== "light";
+  var isDark = localStorage.getItem("theme") === "dark";
   document.documentElement.classList.toggle("dark", isDark);
   var brand = JSON.parse(localStorage.getItem("brandColor"));
   if (brand) {
@@ -35,7 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     document.documentElement.style.setProperty("--border", bgTokens.border);
     document.documentElement.style.setProperty("--border-strong", bgTokens.borderStrong);
   }
-}catch(e){document.documentElement.classList.add("dark")}`,
+}catch(e){}`,
           }}
         />
       </head>
