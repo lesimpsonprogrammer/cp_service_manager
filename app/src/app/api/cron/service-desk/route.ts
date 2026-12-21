@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { rejectUnauthorizedCron } from "@/lib/cron/auth";
 import { reportJob } from "@/lib/webhooks/emit";
 import { runServiceDeskMaintenance } from "@/lib/service-desk/maintenance";
 
@@ -7,10 +8,8 @@ import { runServiceDeskMaintenance } from "@/lib/service-desk/maintenance";
  * check as the other cron routes.
  */
 export async function GET(request: Request) {
-  const authHeader = request.headers.get("authorization");
-  if (process.env.CRON_SECRET && authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const denied = rejectUnauthorizedCron(request);
+  if (denied) return denied;
 
   const result = await reportJob("service-desk-maintenance", () => runServiceDeskMaintenance(), (r) =>
     r.errors.length ? r.errors.join("; ") : null

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { rejectUnauthorizedCron } from "@/lib/cron/auth";
 import { reportJob } from "@/lib/webhooks/emit";
 import { sendDueContractReminders } from "@/lib/contracts/reminders";
 
@@ -8,10 +9,8 @@ import { sendDueContractReminders } from "@/lib/contracts/reminders";
  * CRON_SECRET is set as an env var, which is what we check here.
  */
 export async function GET(request: Request) {
-  const authHeader = request.headers.get("authorization");
-  if (process.env.CRON_SECRET && authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const denied = rejectUnauthorizedCron(request);
+  if (denied) return denied;
 
   const result = await reportJob("contract-reminders", () => sendDueContractReminders());
   return NextResponse.json(result);
