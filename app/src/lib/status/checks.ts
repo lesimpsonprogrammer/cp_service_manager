@@ -67,7 +67,7 @@ export async function checkSupabase(): Promise<CheckResult> {
 
 export function checkJarenConfig(): CheckResult {
   const hasKey = Boolean(process.env.OPENAI_API_KEY);
-  const model = process.env.AI_MODEL ?? "gpt-5";
+  const model = process.env.AI_MODEL ?? "gpt-6.2-sol";
   return {
     name: "Jaren CP",
     status: hasKey ? "up" : "not_configured",

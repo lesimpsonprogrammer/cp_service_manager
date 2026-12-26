@@ -14,7 +14,7 @@ export async function GET(request: Request) {
   return Response.json(await publicJarenHealth(new URL(request.url).searchParams.get('mode') ?? 'generation'), {headers:{'Cache-Control':'no-store'}});
 }
 
-const model = process.env.AI_MODEL ?? "gpt-5";
+const model = process.env.AI_MODEL ?? "gpt-6.2-sol";
 
 type OpenAIErrorBody = {
   error?: {

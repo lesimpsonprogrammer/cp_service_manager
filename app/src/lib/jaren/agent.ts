@@ -283,7 +283,7 @@ const jarenTools = {
 export function createJarenAgent(activeEssential?: EssentialSkill[], activeEnhanced?: EnhancedSkill[]) {
   return new ToolLoopAgent({
     id: "jaren-cp",
-    model: openai(process.env.AI_MODEL ?? "gpt-5"),
+    model: openai(process.env.AI_MODEL ?? "gpt-6.2-sol"),
     stopWhen: isStepCount(12),
     instructions: buildJarenInstructions(activeEssential, activeEnhanced),
     tools: jarenTools,
