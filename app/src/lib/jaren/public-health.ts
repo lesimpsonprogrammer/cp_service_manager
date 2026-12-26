@@ -30,9 +30,9 @@ export async function checkPublicJarenConnection(apiKey: string | undefined, mod
 let cached: {expires:number;value:PublicHealth} | undefined;
 let inFlight: Promise<PublicHealth> | undefined;
 export async function publicJarenHealth(mode = 'generation') {
-  if (mode === 'connection') return checkJarenConnection(process.env.OPENAI_API_KEY, process.env.AI_MODEL ?? 'gpt-5');
+  if (mode === 'connection') return checkJarenConnection(process.env.OPENAI_API_KEY, process.env.AI_MODEL ?? 'gpt-6.2-sol');
   if (cached && cached.expires > Date.now()) return cached.value;
-  if (!inFlight) inFlight = checkPublicJarenConnection(process.env.OPENAI_API_KEY, process.env.AI_MODEL ?? 'gpt-5')
+  if (!inFlight) inFlight = checkPublicJarenConnection(process.env.OPENAI_API_KEY, process.env.AI_MODEL ?? 'gpt-6.2-sol')
     .then(value => {cached={expires:Date.now()+300000,value};return value;})
     .finally(() => {inFlight=undefined;});
   return inFlight;
